@@ -12,3 +12,4 @@
 - [test_data/cli_valid](test_data/cli_valid): multi-language nested workspace (Rust, JS, TS, Python) with overlapping shared_name scopes and multi-paragraph definitions; all assumption references live in comments and expect no diagnostics.
 - [test_data/cli_invalid](test_data/cli_invalid): nested workspace with missing assumptions across scopes plus unused root definition; references are in comments to avoid syntax errors while still producing warnings/errors.
 - [test_data/lsp_ws](test_data/lsp_ws): LSP fixture mirroring multi-scope setup for hover/completion/rename coverage; assumption tags live in comments.
+- [test_data/no_assum_file](test_data/no_assum_file): tag that no ASSUM.md applies to; the test copies it out of this repository, whose root ASSUM.md would apply.

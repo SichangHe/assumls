@@ -762,9 +762,7 @@ fn collect_index(root: PathBuf, overlays: HashMap<PathBuf, String>) -> Result<In
             continue;
         }
         let path = normalize_path(path.clone());
-        let Some(scope) = find_scope(&scope_roots, &path) else {
-            continue;
-        };
+        let scope = find_scope(&scope_roots, &path).unwrap_or_else(|| root.clone());
         let hits = scan_tags_content(text);
         state.file_scope.insert(path.clone(), scope.clone());
         if !hits.is_empty() {
@@ -1116,9 +1114,7 @@ fn tags_from_rg(
         if overlay_paths.contains(&path) {
             continue;
         }
-        let Some(scope) = find_scope(scope_roots, &path) else {
-            continue;
-        };
+        let scope = find_scope(scope_roots, &path).unwrap_or_else(|| root.to_path_buf());
         let line_hits = scan_tags_content(&data.lines.text);
         if line_hits.is_empty() {
             continue;

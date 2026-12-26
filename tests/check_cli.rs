@@ -131,3 +131,21 @@ fn check_hints_to_move_definition_to_common_parent() -> Result<()> {
     assert_snapshot!("check_move_to_parent_hint", body);
     Ok(())
 }
+
+#[test]
+fn check_fails_on_tag_without_any_assum_file() -> Result<()> {
+    let dir = std::env::temp_dir().join(format!("assumls_no_assum_file_{}", std::process::id()));
+    std::fs::create_dir_all(&dir)?;
+    std::fs::copy(ws("test_data/no_assum_file/main.rs"), dir.join("main.rs"))?;
+    let output = Command::new(assert_cmd::cargo::cargo_bin!("assumls"))
+        .arg("check")
+        .arg(&dir)
+        .output()?;
+    std::fs::remove_dir_all(&dir)?;
+    assert_eq!(output.status.code(), Some(1));
+    assert!(
+        String::from_utf8_lossy(&output.stdout)
+            .contains("add `# undocumented_assumption` to `ASSUM.md`")
+    );
+    Ok(())
+}
