@@ -57,6 +57,40 @@ impl IndexState {
         None
     }
 
+    /// Definitions of `name` that apply at `path`, plus, for a directory, those anywhere below it.
+    pub fn definitions_at_or_below(&self, path: &Path, name: &str) -> Vec<&AssumptionDoc> {
+        let file = if path.is_dir() {
+            path.join("ASSUM.md")
+        } else {
+            path.to_path_buf()
+        };
+        let mut docs: Vec<_> = self
+            .scope_docs
+            .iter()
+            .filter(|(scope, _)| scope.starts_with(path))
+            .filter_map(|(_, docs)| docs.get(name))
+            .chain(self.resolve_assumption(&file, name))
+            .collect();
+        docs.sort_by_key(|doc| &doc.path);
+        docs.dedup_by_key(|doc| &doc.path);
+        docs
+    }
+
+    /// Tags that resolve to `doc`, excluding its own heading and tags of definitions shadowing it.
+    pub fn references_to<'a>(&'a self, doc: &'a AssumptionDoc) -> Vec<(&'a Path, &'a TagHit)> {
+        self.tags
+            .iter()
+            .filter(|(path, _)| {
+                self.resolve_assumption(path, &doc.name)
+                    .is_some_and(|found| found.path == doc.path)
+            })
+            .flat_map(|(path, hits)| hits.iter().map(move |hit| (path.as_path(), hit)))
+            .filter(|(path, hit)| {
+                hit.name == doc.name && !(*path == doc.path && hit.range == doc.range)
+            })
+            .collect()
+    }
+
     fn tag_at(&self, path: &Path, position: Position) -> Option<TagHit> {
         let hits = self.tags.get(&normalize_path(path.to_path_buf()))?;
         hits.iter()
@@ -150,8 +184,6 @@ impl IndexState {
     ) -> Option<Vec<Location>> {
         let tag = self.tag_at(path, position)?;
         let doc = self.resolve_assumption(path, &tag.name)?;
-        let def_scope = normalize_path(doc.path.parent()?.to_path_buf());
-        let decl = (normalize_path(doc.path.clone()), doc.range);
         let mut out = Vec::new();
         if include_declaration && let Ok(uri) = Url::from_file_path(&doc.path) {
             out.push(Location {
@@ -159,21 +191,10 @@ impl IndexState {
                 range: doc.range,
             });
         }
-        for (p, hits) in &self.tags {
-            let scopes = collect_ancestor_scopes(&self.scope_roots, p);
-            if !scopes.contains(&def_scope) {
-                continue;
-            }
-            let norm_path = normalize_path(p.clone());
-            let Ok(uri) = Url::from_file_path(&norm_path) else {
-                continue;
-            };
-            for hit in hits.iter().filter(|h| h.name == tag.name) {
-                if decl.0 == norm_path && decl.1 == hit.range {
-                    continue;
-                }
+        for (path, hit) in self.references_to(doc) {
+            if let Ok(uri) = Url::from_file_path(path) {
                 out.push(Location {
-                    uri: uri.clone(),
+                    uri,
                     range: hit.range,
                 });
             }
@@ -256,8 +277,6 @@ impl IndexState {
     ) -> Option<WorkspaceEdit> {
         let tag = self.tag_at(path, position)?;
         let doc = self.resolve_assumption(path, &tag.name)?;
-        let def_scope = normalize_path(doc.path.parent()?.to_path_buf());
-        let decl = (normalize_path(doc.path.clone()), doc.range);
         let mut edits: HashMap<Url, Vec<TextEdit>> = HashMap::new();
         if let Ok(url) = Url::from_file_path(&doc.path) {
             edits.entry(url).or_default().push(TextEdit {
@@ -265,33 +284,13 @@ impl IndexState {
                 new_text: new_name.clone(),
             });
         }
-        for (p, hits) in &self.tags {
-            let scopes = collect_ancestor_scopes(&self.scope_roots, p);
-            if !scopes.contains(&def_scope) {
-                continue;
-            }
-            let norm_path = normalize_path(p.clone());
-            let Some(url) = Url::from_file_path(&norm_path).ok() else {
-                continue;
-            };
-            let tag_edits: Vec<TextEdit> = hits
-                .iter()
-                .filter(|hit| hit.name == tag.name)
-                .filter(|hit| {
-                    if decl.0 == norm_path && decl.1 == hit.range {
-                        return false;
-                    }
-                    true
-                })
-                .map(|hit| TextEdit {
+        for (path, hit) in self.references_to(doc) {
+            if let Ok(url) = Url::from_file_path(path) {
+                edits.entry(url).or_default().push(TextEdit {
                     range: hit.name_range,
                     new_text: new_name.clone(),
-                })
-                .collect();
-            if tag_edits.is_empty() {
-                continue;
+                });
             }
-            edits.entry(url).or_default().extend(tag_edits);
         }
         if edits.is_empty() {
             None
@@ -1094,7 +1093,12 @@ fn tags_from_rg(
     // @ASSUME:rg_exit_code_one
     match output.status.code() {
         Some(0) | Some(1) => {}
-        Some(code) => anyhow::bail!("rg failed with exit code {}", code),
+        Some(code) => anyhow::bail!(
+            "rg failed with exit code {} in {}: {}",
+            code,
+            root.display(),
+            String::from_utf8_lossy(&output.stderr).trim()
+        ),
         None => anyhow::bail!("rg terminated by signal"),
     }
     for line in String::from_utf8_lossy(&output.stdout).lines() {

@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.0.6](https://github.com/SichangHe/assumls/compare/v0.0.5...v0.0.6) - 2026-12-26
+
+### Added
+
+- look up definitions and references from the command line
+- instructions for agents in `assumls --help`
+
+### Fixed
+
+- find references and rename no longer include uses of a definition that shadows the chosen one
+- subheadings in `ASSUM.md` no longer cut an explanation short
+
 ## [0.0.5](https://github.com/SichangHe/assumls/compare/v0.0.4...v0.0.5) - 2026-04-06
 
 ### Added

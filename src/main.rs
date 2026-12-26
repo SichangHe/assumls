@@ -1,16 +1,35 @@
-use std::io::stderr;
+use std::io::{ErrorKind, Write, stderr, stdout};
 use std::path::PathBuf;
 
-use assumls::{run_lint, run_stdio};
-use clap::{ArgAction, Parser, Subcommand};
+use assumls::{definition_report, references_report, run_lint, run_stdio};
+use clap::{ArgAction, Args, Parser, Subcommand};
 use tracing::{error, info};
 use tracing_subscriber::{EnvFilter, fmt};
+
+/// 🧑 "kick the instructions for assume ls into its help page"
+const INSTRUCTIONS: &str = "\
+Managing assumptions is of the highest importance in building a system,
+and programming languages by themselves cannot express them adequately.
+Use AssumLS whenever code in one place relies on something that another
+place must keep true.
+
+Document every *shared* assumption in ASSUM.md of the deepest directory
+containing all its uses: write `# assumption_name` followed by lines of
+explanation to define it.
+Reference it using `@ASSUME:<assumption_name>` in code comments.
+`assumls check .` verifies.
+
+Before changing code tagged `@ASSUME:<assumption_name>`, read what it assumes:
+`assumls definition <assumption_name>`.
+Before changing an assumption, find all code relying on it:
+`assumls references <assumption_name>`.";
 
 #[derive(Parser)]
 #[command(
     name = "assumls",
     version,
     about = "Assumption language server and checker",
+    long_about = INSTRUCTIONS,
     propagate_version = true
 )]
 struct Cli {
@@ -36,6 +55,21 @@ enum Command {
         #[arg(value_name = "PATH", help = "Workspace root to check")]
         path: Option<PathBuf>,
     },
+    /// Print where an assumption is defined and its explanation.
+    Definition(Lookup),
+    /// Print every code comment that references an assumption.
+    References(Lookup),
+}
+
+#[derive(Args)]
+struct Lookup {
+    #[arg(help = "Assumption name, without `@ASSUME:`")]
+    name: String,
+    #[arg(
+        default_value = ".",
+        help = "File: look up the definition that applies there. Directory: also those below it. The search covers the whole Git repository around PATH, or --root, except hidden and ignored files"
+    )]
+    path: PathBuf,
 }
 
 fn init_tracing(verbose: u8) {
@@ -83,5 +117,22 @@ async fn main() {
                 }
             }
         }
+        Command::Definition(Lookup { name, path }) => {
+            print_report(definition_report(&name, &path, root_override).await)
+        }
+        Command::References(Lookup { name, path }) => {
+            print_report(references_report(&name, &path, root_override).await)
+        }
+    }
+}
+
+fn print_report(report: anyhow::Result<String>) {
+    let printed = report.and_then(|text| match stdout().write_all(text.as_bytes()) {
+        Err(err) if err.kind() != ErrorKind::BrokenPipe => Err(err.into()),
+        _ => Ok(()),
+    });
+    if let Err(err) = printed {
+        eprintln!("error: {err:#}");
+        std::process::exit(1);
     }
 }

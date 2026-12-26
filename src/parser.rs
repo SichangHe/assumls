@@ -47,18 +47,6 @@ pub fn parse_assumptions_content(content: &str, path: &Path) -> Result<Vec<Assum
             current = Some((name, range, Vec::new()));
             continue;
         }
-        if line.starts_with('#') {
-            if let Some((name, range, body)) = current.take() {
-                docs.push(AssumptionDoc {
-                    name: name.clone(),
-                    heading: name,
-                    body: body.join("\n"),
-                    path: path.to_path_buf(),
-                    range,
-                });
-            }
-            continue;
-        }
         if let Some((_, _, body)) = current.as_mut() {
             body.push(line.to_string());
         }
@@ -212,11 +200,11 @@ mod tests {
 
     #[test]
     fn parses_h1_blocks() {
-        let content = "# foo_bar\nline a\n# second_one\nline b";
+        let content = "# foo_bar\nline a\n## details\n# second_one\nline b";
         let docs = parse_assumptions_content(content, Path::new("ASSUM.md")).unwrap();
         assert_eq!(docs.len(), 2);
         assert_eq!(docs[0].name, "foo_bar");
-        assert_eq!(docs[0].body, "line a");
+        assert_eq!(docs[0].body, "line a\n## details");
         assert_eq!(docs[1].name, "second_one");
         assert_eq!(docs[1].body, "line b");
     }

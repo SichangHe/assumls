@@ -55,7 +55,10 @@ end
 
 ```sh
 assumls check <path>    # Exit 0 if clean, 1 if errors
+assumls definition <name> [path]  # Where it is defined, and its explanation
+assumls references <name> [path]  # Every comment that references it
 assumls lsp             # Start LSP server
+assumls --help          # How to manage assumptions; instructions for agents
 ```
 
 ## Installation
