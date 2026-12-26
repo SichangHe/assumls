@@ -61,6 +61,26 @@ assumls lsp             # Start LSP server
 assumls --help          # How to manage assumptions; instructions for agents
 ```
 
+<details><summary>Check before each commit.</summary>
+
+Save as `.githooks/pre-commit`, make it executable, and run `git config core.hooksPath .githooks` once per clone
+(this switches off hooks in `.git/hooks`):
+
+```sh
+#!/bin/sh
+# Checks the staged files, not the working files: an unfinished edit in a shared checkout must not stop others.
+command -v assumls >/dev/null || { echo "assumls is missing: assumptions not checked (cargo install assumls)" >&2; exit 0; }
+staged=$(mktemp -d) || exit 0
+trap 'rm -rf "$staged"' EXIT
+{ git ls-files -z -- '*ASSUM.md'; git grep --cached -lz '@ASSUME:'; } | sort -zu |
+    git checkout-index -z --stdin --prefix="$staged/"
+report=$(assumls check "$staged") && exit 0
+echo "$report" >&2
+case $report in *": error: "*) exit 1 ;; esac
+echo "assumls failed: assumptions not checked" >&2
+```
+</details>
+
 ## Installation
 
 ```sh

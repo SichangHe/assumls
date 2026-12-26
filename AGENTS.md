@@ -6,3 +6,4 @@
 - Test data: place fixture files in `test_data/<test_name>/` directories rather than inline strings.
 
 You MUST **IMMEDIATELY** run: ~/.config/getagentsmd
+- 🤖 Release: bump `Cargo.toml` and `CHANGELOG.md`, push, run the `release-plz.yml` workflow, then run `release-binaries.yml` with `--ref vX.Y.Z` (the release does not start it).
