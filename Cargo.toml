@@ -35,3 +35,9 @@ insta = { version = "1.40.0", features = ["json"] }
 lto = true
 panic = "abort"
 strip = true
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
