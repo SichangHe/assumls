@@ -22,7 +22,14 @@ Reference it using `@ASSUME:<assumption_name>` in code comments.
 Before changing code tagged `@ASSUME:<assumption_name>`, read what it assumes:
 `assumls definition <assumption_name>`.
 Before changing an assumption, find all code relying on it:
-`assumls references <assumption_name>`.";
+`assumls references <assumption_name>`.
+
+Resources: `check`, `definition` and `references` each read all files under
+the root once, except hidden and ignored ones, with `fd` and `rg` on several
+CPU cores, e.g. 0.5 s of CPU for a repository with 43 tagged files.
+`lsp` does the same at its start and whenever a file is saved or closed,
+and is idle otherwise.
+Memory: a few MB. Nothing is written to disk.";
 
 #[derive(Parser)]
 #[command(
