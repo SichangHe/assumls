@@ -115,6 +115,43 @@ pub fn scan_tags_content(content: &str) -> Vec<TagHit> {
     hits
 }
 
+/// Find tags in one line that are read as another name or not at all, e.g. `@ASSUME: Foo`.
+/// Skips what is probably prose about tags, e.g. `@ASSUME:<name>`.
+pub fn scan_mistyped_tags(line: &str) -> Vec<(usize, &str)> {
+    line.match_indices("@ASSUME:")
+        .filter_map(|(start, marker)| {
+            let rest = &line[start + marker.len()..];
+            let spaces = rest.len() - rest.trim_start_matches([' ', '\t']).len();
+            let name = rest[spaces..]
+                .split(|c: char| !c.is_ascii_alphanumeric() && c != '_' && c != '-')
+                .next()?
+                .trim_end_matches('-');
+            let mistyped = !name.is_empty() && (spaces > 0 || !is_valid_assumption_name(name));
+            mistyped.then(|| {
+                (
+                    start,
+                    &line[start..start + marker.len() + spaces + name.len()],
+                )
+            })
+        })
+        .collect()
+}
+
+/// Return the range of `text`, which starts at byte `start` of `line`.
+pub fn range_in_line(line_idx: u32, line: &str, start: usize, text: &str) -> Range {
+    // @ASSUME:utf16_positions
+    Range {
+        start: Position {
+            line: line_idx,
+            character: byte_offset_to_utf16(line, start),
+        },
+        end: Position {
+            line: line_idx,
+            character: byte_offset_to_utf16(line, start + text.len()),
+        },
+    }
+}
+
 /// Return text for a path, preferring overlay buffers when present.
 pub fn content_for(
     path: &Path,

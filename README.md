@@ -43,10 +43,10 @@ It works with any programming language, because tags are plain text in comments.
 
 - A definition is a `# name` heading in an `ASSUM.md`; the text below it is the explanation. Names use lowercase letters, digits and `_`, and start with a letter. Use `# ` headings for nothing else in that file.
 - A tag is `@ASSUME:name`, without a space. It counts anywhere in a file, even in documentation or a string.
-- Beware: a tag whose name starts with a capital letter or follows a space is silently ignored, and a name ends at the first character not allowed in it: `@ASSUME:netWork` means `net`.
+- A mistyped tag, such as `@ASSUME: net`, `@ASSUME:Net` or `@ASSUME:netWork`, gets a warning (in versions after 0.0.7).
 - A definition applies to all files in the directory of its `ASSUM.md` and below. Put it in the deepest directory that contains all its uses.
 - If several `ASSUM.md` files above a file define the same name, the nearest one counts.
-- Undefined tags and names defined twice in one `ASSUM.md` are errors: `check` exits with 1. Unused definitions are only warnings.
+- Undefined tags and names defined twice in one `ASSUM.md` are errors: `check` exits with 1. Unused definitions and mistyped tags are only warnings.
 - Hidden files are skipped, and, inside a Git repository, those that `.gitignore` names.
 
 ## Commands
@@ -63,7 +63,7 @@ To check before each commit, use this [Git hook](docs/commit_hook.md).
 
 ## Editor setup
 
-The language server offers hover, completion, go-to-definition, find references, rename, and errors as you type.
+The language server offers hover, completion, go-to-definition, find references, rename, and errors, updated when you save.
 
 - **VS Code**: build and install the [extension](editors/vscode/README.md).
 - **Neovim** 0.11 or newer: add this to your `init.lua`:

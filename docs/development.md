@@ -19,5 +19,5 @@
 - known issues
   - `assumls check` crashes when its output is cut off, e.g. `assumls check . | head`
     - `definition` and `references` handle this: `print_report` in `src/main.rs`
-  - some mistyped tags are ignored, not reported: see the rules in the README, `scan_tags_content` in `src/parser.rs`
+  - errors in the editor are not updated while typing, only after saving or closing: `incremental_refresh` in `src/index.rs`
   - the VS Code extension has no prebuilt package on the releases page

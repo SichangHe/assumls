@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - state resource usage in `--help`
+- warn about mistyped tags, e.g. `@ASSUME: name` or `@ASSUME:Name`; they do not fail `check`
 
 ### Changed
 

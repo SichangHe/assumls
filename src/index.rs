@@ -16,13 +16,13 @@ use tracing::{error, info};
 use crate::model::{AssumptionDiagnostic, AssumptionDoc, DiagSeverity, TagHit};
 use crate::parser::{
     collect_ancestor_scopes, contains, content_for, find_scope, parse_assumptions_content,
-    scan_tags_content,
+    range_in_line, scan_mistyped_tags, scan_tags_content,
 };
 
 pub type DiagnosticsMap = HashMap<PathBuf, Vec<AssumptionDiagnostic>>;
 type FileScopeMap = HashMap<PathBuf, PathBuf>;
 type TagHitsMap = HashMap<PathBuf, Vec<TagHit>>;
-type TagScanMaps = (FileScopeMap, TagHitsMap);
+type TagScanMaps = (FileScopeMap, TagHitsMap, DiagnosticsMap);
 
 type RpcResult<T> = Result<T>;
 
@@ -756,6 +756,7 @@ fn collect_index(root: PathBuf, overlays: HashMap<PathBuf, String>) -> Result<In
         }
         state.scope_docs.insert(scope, doc_map);
     }
+    let mut mistyped = DiagnosticsMap::new();
     let overlay_paths: HashSet<PathBuf> = overlays.keys().cloned().map(normalize_path).collect();
     for (path, text) in overlays.iter() {
         if !path.starts_with(&root) {
@@ -764,18 +765,26 @@ fn collect_index(root: PathBuf, overlays: HashMap<PathBuf, String>) -> Result<In
         let path = normalize_path(path.clone());
         let scope = find_scope(&scope_roots, &path).unwrap_or_else(|| root.clone());
         let hits = scan_tags_content(text);
+        for (line_idx, line) in text.lines().enumerate() {
+            // @ASSUME:position_overflow_safety
+            push_mistyped_diags(&mut mistyped, &path, line_idx.try_into().unwrap(), line);
+        }
         state.file_scope.insert(path.clone(), scope.clone());
         if !hits.is_empty() {
             state.tags.entry(path.clone()).or_default().extend(hits);
         }
     }
-    let (file_scopes, tag_hits) = tags_from_rg(&root, &scope_roots, &overlay_paths)?;
+    let (file_scopes, tag_hits, mistyped_on_disk) =
+        tags_from_rg(&root, &scope_roots, &overlay_paths)?;
     state.file_scope.extend(file_scopes);
     for (path, hits) in tag_hits {
         state.tags.entry(path).or_default().extend(hits);
     }
     state.scope_roots = scope_roots;
     state.diagnostics = compute_diagnostics(&state, &root);
+    for (path, diags) in mistyped.into_iter().chain(mistyped_on_disk) {
+        state.diagnostics.entry(path).or_default().extend(diags);
+    }
     Ok(state)
 }
 
@@ -915,6 +924,22 @@ fn compute_diagnostics(state: &IndexState, root: &Path) -> DiagnosticsMap {
         }
     }
     diags
+}
+
+/// Warn, but do not fail, as text about tags may look like a mistyped tag.
+fn push_mistyped_diags(diags: &mut DiagnosticsMap, path: &Path, line_idx: u32, line: &str) {
+    for (start, tag) in scan_mistyped_tags(line) {
+        push_diag(
+            diags,
+            path,
+            range_in_line(line_idx, line, start, tag),
+            format!(
+                "mistyped tag `{tag}`: write the name right after the colon, only in lowercase letters, digits and `_`, starting with a letter"
+            ),
+            None,
+            DiagSeverity::Warning,
+        );
+    }
 }
 
 fn push_diag(
@@ -1079,11 +1104,12 @@ fn tags_from_rg(
 ) -> Result<TagScanMaps> {
     let mut file_scope: FileScopeMap = HashMap::new();
     let mut tags: TagHitsMap = HashMap::new();
+    let mut mistyped = DiagnosticsMap::new();
     let output = Command::new("rg")
         .arg("--json")
         .arg("--no-heading")
         .arg("--color=never")
-        .arg("@ASSUME:[A-Za-z0-9_]+")
+        .arg("@ASSUME:[ \\t]*[A-Za-z0-9_-]")
         .arg(".")
         .current_dir(root)
         .output()
@@ -1115,6 +1141,8 @@ fn tags_from_rg(
             continue;
         }
         let scope = find_scope(scope_roots, &path).unwrap_or_else(|| root.to_path_buf());
+        let line_idx: u32 = data.line_number.saturating_sub(1).try_into().unwrap();
+        push_mistyped_diags(&mut mistyped, &path, line_idx, &data.lines.text);
         let line_hits = scan_tags_content(&data.lines.text);
         if line_hits.is_empty() {
             continue;
@@ -1122,18 +1150,17 @@ fn tags_from_rg(
         let adjusted: Vec<TagHit> = line_hits
             .into_iter()
             .map(|mut hit| {
-                let base: u32 = data.line_number.saturating_sub(1).try_into().unwrap();
-                hit.range.start.line += base;
-                hit.range.end.line += base;
-                hit.name_range.start.line += base;
-                hit.name_range.end.line += base;
+                hit.range.start.line += line_idx;
+                hit.range.end.line += line_idx;
+                hit.name_range.start.line += line_idx;
+                hit.name_range.end.line += line_idx;
                 hit
             })
             .collect();
         file_scope.entry(path.clone()).or_insert(scope);
         tags.entry(path).or_default().extend(adjusted);
     }
-    Ok((file_scope, tags))
+    Ok((file_scope, tags, mistyped))
 }
 
 fn ensure_tools_available() -> Result<()> {
