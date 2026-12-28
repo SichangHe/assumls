@@ -1,9 +1,6 @@
-- Syntax: references use `@ASSUME:<name>` inside comments; definitions live in `ASSUM.md` H1 headings.
-- Paths: CLI prints workspace-relative paths when the root can be canonicalized.
-- Lint/tests: `cargo fmt && cargo test`; snapshot updates via `cargo insta review` when outputs change.
-- LSP: default command (`cargo run`) starts stdio LSP; hover (Markdown), completion, rename, goto definition, and references use the indexed docs; diagnostics include hints for unused assumptions.
-- Code map: see [codebase_index.md](codebase_index.md) for module and fixture overview.
-- Test data: place fixture files in `test_data/<test_name>/` directories rather than inline strings.
+(authored by agents unless marked 🧑)
 
-You MUST **IMMEDIATELY** run: ~/.config/getagentsmd
-- 🤖 Release: bump `Cargo.toml` and `CHANGELOG.md`, push, run the `release-plz.yml` workflow, then run `release-binaries.yml` with `--ref vX.Y.Z` (the release does not start it).
+- what AssumLS does and its rules: [README.md](README.md)
+- code map, tests, releases: [docs/development.md](docs/development.md)
+- before you change code tagged `@ASSUME:<name>`, read the assumption: `assumls definition <name>`
+- after changes: `cargo fmt && cargo test`, `cargo run -- check src`

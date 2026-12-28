@@ -4,7 +4,7 @@
   "description": "Assumption Language Server for tagging and documenting assumptions in any languages",
   "version": "0.0.5",
   "publisher": "SichangHe",
-  "license": "MIT OR Apache-2.0",
+  "license": "UPL-1.0",
   "repository": {
     "type": "git",
     "url": "https://github.com/SichangHe/assumls"

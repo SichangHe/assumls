@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - state resource usage in `--help`
 
+### Changed
+
+- license: Universal Permissive License 1.0 instead of MIT or Apache-2.0
+
 ## [0.0.7](https://github.com/SichangHe/assumls/compare/v0.0.6...v0.0.7) - 2026-12-26
 
 ### Fixed

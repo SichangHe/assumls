@@ -1,109 +1,89 @@
 # AssumLS
 
-Language server + CLI checker for
-enforcing documented assumptions across a codebase.
+<!-- authored by agents unless marked 🧑 -->
 
-## Quick Start
+Name the assumptions your code relies on, and check that every one is written down.
 
-**Define** assumptions in `ASSUM.md`:
-```markdown
-# network_available
-Services assume stable network connectivity (this text displays on hover).
-```
+Code in one place often relies on something that another place must keep true: "this list is sorted", "positions are UTF-16". AssumLS lets you define such an assumption once, in a file named `ASSUM.md`, and tag every piece of code that relies on it. Then:
 
-**Reference** in any code under the same directory:
-```rust
-// @ASSUME:network_available
-async fn fetch_data() { ... }
-```
+- the **checker** fails when a tag has no definition, so you can run it in CI or before each commit
+- the **language server** shows the explanation when you hover over a tag in your editor, and finds all code relying on an assumption before you change it
 
-**Check** for violations:
-```sh
-assumls check .
-```
+It works with any programming language, because tags are plain text in comments. It checks that assumptions are *documented*, not that they are *true*.
 
-## How It Works
+## Quick start
 
-- **Definitions**: `# assumption_name` in any `ASSUM.md`
-- **References**: `@ASSUME:assumption_name` in any language (in comments)
-- **Scoping**: Files use nearest parent `ASSUM.md`
-- **Validation**: Flags undefined refs, unused defs, duplicates
-- Require `fd` and `rg` on PATH
+1. Install [`fd`](https://github.com/sharkdp/fd) and [`rg` (ripgrep)](https://github.com/BurntSushi/ripgrep), which AssumLS uses to search files. Both must be on your `PATH`. On Debian and Ubuntu, the package `fd-find` names the program `fdfind`: link it as `fd`, e.g. `ln -s "$(which fdfind)" ~/.local/bin/fd`.
+2. Install AssumLS, with Rust 1.88 or newer:
+    ```sh
+    cargo install assumls
+    ```
+    Or run `cargo binstall assumls`, or download a program for Linux, macOS or Windows from [Releases](https://github.com/SichangHe/assumls/releases).
+3. Define an assumption in `ASSUM.md`, at the top of your project:
+    ```markdown
+    # network_available
+    Services assume stable network connectivity.
+    ```
+4. Tag the code that relies on it, e.g. in `api/client.rs`. Here the second tag has a typo:
+    ```rust
+    // @ASSUME:network_available
+    async fn fetch_data() {}
 
-## LSP Features
+    // @ASSUME:network_avialable
+    async fn send_data() {}
+    ```
+5. Check:
+    ```console
+    $ assumls check .
+    api/client.rs:4:4: error: assumption `network_avialable` not defined in scope
+      hint: add `# network_avialable` to `ASSUM.md` or delete this `@ASSUME:network_avialable` tag
+    ```
 
-- Hover: Display body of assumption definition
-- Completion: Suggest valid assumptions
-- Go-to-def / Find refs: Navigate assumptions
-- Rename: Update everywhere
-- Diagnostics: Real-time error checking
+## Rules
 
-<details><summary>Setup for Neovim.</summary>
+- A definition is a `# name` heading in an `ASSUM.md`; the text below it is the explanation. Names use lowercase letters, digits and `_`, and start with a letter. Use `# ` headings for nothing else in that file.
+- A tag is `@ASSUME:name`, without a space. It counts anywhere in a file, even in documentation or a string.
+- Beware: a tag whose name starts with a capital letter or follows a space is silently ignored, and a name ends at the first character not allowed in it: `@ASSUME:netWork` means `net`.
+- A definition applies to all files in the directory of its `ASSUM.md` and below. Put it in the deepest directory that contains all its uses.
+- If several `ASSUM.md` files above a file define the same name, the nearest one counts.
+- Undefined tags and names defined twice in one `ASSUM.md` are errors: `check` exits with 1. Unused definitions are only warnings.
+- Hidden files are skipped, and, inside a Git repository, those that `.gitignore` names.
 
-```lua
-local function register_assumls()
-	vim.lsp.config("assumls", {
-		cmd = { "assumls", "lsp" },
-	})
-	vim.lsp.enable("assumls", true)
-end
-```
-</details>
-
-
-## CLI
+## Commands
 
 ```sh
-assumls check <path>    # Exit 0 if clean, 1 if errors
-assumls definition <name> [path]  # Where it is defined, and its explanation
-assumls references <name> [path]  # Every comment that references it
-assumls lsp             # Start LSP server
-assumls --help          # How to manage assumptions; instructions for agents
+assumls check [path]              # find mistakes
+assumls definition <name> [path]  # where it is defined, and its explanation
+assumls references <name> [path]  # every tag that references it
+assumls lsp                       # the language server; your editor starts it
+assumls --help                    # also explains to AI agents how to manage assumptions
 ```
 
-<details><summary>Check before each commit.</summary>
+To check before each commit, use this [Git hook](docs/commit_hook.md).
 
-Save as `.githooks/pre-commit`, make it executable, and run `git config core.hooksPath .githooks` once per clone
-(this switches off hooks in `.git/hooks`):
+## Editor setup
 
-```sh
-#!/bin/sh
-# Checks the staged files, not the working files: an unfinished edit in a shared checkout must not stop others.
-command -v assumls >/dev/null || { echo "assumls is missing: assumptions not checked (cargo install assumls)" >&2; exit 0; }
-staged=$(mktemp -d) || exit 0
-trap 'rm -rf "$staged"' EXIT
-{ git ls-files -z -- '*ASSUM.md'; git grep --cached -lz '@ASSUME:'; } | sort -zu |
-    git checkout-index -z --stdin --prefix="$staged/"
-report=$(assumls check "$staged") && exit 0
-echo "$report" >&2
-case $report in *": error: "*) exit 1 ;; esac
-echo "assumls failed: assumptions not checked" >&2
-```
-</details>
+The language server offers hover, completion, go-to-definition, find references, rename, and errors as you type.
 
-## Installation
+- **VS Code**: build and install the [extension](editors/vscode/README.md).
+- **Neovim** 0.11 or newer: add this to your `init.lua`:
+    ```lua
+    vim.lsp.config("assumls", { cmd = { "assumls", "lsp" }, root_markers = { ".git" } })
+    vim.lsp.enable("assumls")
+    ```
+- **Other editors**: have the editor's language client run `assumls lsp`, which communicates over standard input and output.
 
-```sh
-cargo install assumls
-# Or, if you have cargo-binstall:
-cargo binstall assumls
-```
+## Learn more
 
-Or, grab one from [Releases](https://github.com/SichangHe/assumls/releases).
+- Real use: AssumLS documents [its own assumptions](src/ASSUM.md); in a clone, try `assumls check src` (the rest contains deliberate mistakes, for tests)
+- [Development](docs/development.md): code map, tests, releases
+- [Resource usage](resource_usage.md)
+- [Changelog](CHANGELOG.md)
+- [Report a problem](https://github.com/SichangHe/assumls/issues)
 
-## Development
-
-> [!NOTE]\
-> This project is currently largely generated by coding agents and
-> the author has yet to manually inspect all code.
-
-- Install Rust
-- Install `pre-commit` and run `pre-commit install`
-
-## Examples
-
-See `src/` (this project itself) and test directories under `test_data/`.
+> [!NOTE]
+> This project is currently largely generated by coding agents and the author has yet to manually inspect all code.
 
 ## License
 
-MIT or Apache-2.0, per `Cargo.toml`.
+[Universal Permissive License 1.0](LICENSE). Versions up to 0.0.7 were released under MIT or Apache-2.0.
