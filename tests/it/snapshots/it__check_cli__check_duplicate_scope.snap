@@ -1,5 +1,5 @@
 ---
-source: tests/check_cli.rs
+source: tests/it/check_cli.rs
 assertion_line: 112
 expression: body
 ---

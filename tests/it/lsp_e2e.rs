@@ -1,8 +1,7 @@
-
 use std::path::PathBuf;
 
-use anyhow::Result;
 use crate::common::lsp_client::LspClient;
+use anyhow::Result;
 use insta::assert_json_snapshot;
 use serde_json::{Value, json};
 use tower_lsp::lsp_types::Url;

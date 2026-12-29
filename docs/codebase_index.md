@@ -9,12 +9,12 @@
 - [src/lint.rs](../src/lint.rs): static lint entry that reuses the index diagnostics and prints CLI findings using workspace-relative paths when possible.
 - [src/lookup.rs](../src/lookup.rs): CLI definition and reference lookups by name over the enclosing Git repository; prints paths relative to the current directory.
 - [src/main.rs](../src/main.rs): CLI mode switch (LSP, lint, lookups), instructions for agents in `--help`, and tracing setup.
-- [tests/check_cli.rs](../tests/check_cli.rs): CLI snapshots covering valid multi-language nested workspace, failure with missing definitions and unused roots, and tool-missing PATH handling.
-- [tests/lookup_cli.rs](../tests/lookup_cli.rs): CLI lookups over `inheritance_test`, including shadowed definitions.
-- [tests/lsp_e2e.rs](../tests/lsp_e2e.rs): LSP hover/completion/rename snapshot over nested web/app.js, with path sanitization and deterministic ordering.
-- [tests/scope_inheritance_test.rs](../tests/scope_inheritance_test.rs), [tests/rename_bug_test.rs](../tests/rename_bug_test.rs), [tests/completion_restrictions_test.rs](../tests/completion_restrictions_test.rs): LSP behavior across nested scopes, for rename, and for completion only after the tag prefix.
-- [tests/unicode_offset_test.rs](../tests/unicode_offset_test.rs): UTF-16 positions.
-- [tests/rg_exit_code_test.rs](../tests/rg_exit_code_test.rs): workspaces without tags.
+- [tests/it/check_cli.rs](../tests/it/check_cli.rs): CLI snapshots covering valid multi-language nested workspace, failure with missing definitions and unused roots, and tool-missing PATH handling.
+- [tests/it/lookup_cli.rs](../tests/it/lookup_cli.rs): CLI lookups over `inheritance_test`, including shadowed definitions.
+- [tests/it/lsp_e2e.rs](../tests/it/lsp_e2e.rs): LSP hover/completion/rename snapshot over nested web/app.js, with path sanitization and deterministic ordering.
+- [tests/it/scope_inheritance_test.rs](../tests/it/scope_inheritance_test.rs), [tests/it/rename_bug_test.rs](../tests/it/rename_bug_test.rs), [tests/it/completion_restrictions_test.rs](../tests/it/completion_restrictions_test.rs): LSP behavior across nested scopes, for rename, and for completion only after the tag prefix.
+- [tests/it/unicode_offset_test.rs](../tests/it/unicode_offset_test.rs): UTF-16 positions.
+- [tests/it/rg_exit_code_test.rs](../tests/it/rg_exit_code_test.rs): workspaces without tags.
 - [test_data/cli_valid](../test_data/cli_valid): multi-language nested workspace (Rust, JS, TS, Python) with overlapping shared_name scopes and multi-paragraph definitions; all assumption references live in comments and expect no diagnostics.
 - [test_data/cli_invalid](../test_data/cli_invalid): nested workspace with missing assumptions across scopes plus unused root definition; references are in comments to avoid syntax errors while still producing warnings/errors.
 - [test_data/cli_mistyped](../test_data/cli_mistyped): mistyped tags, which only warn, and look-alikes that must not.

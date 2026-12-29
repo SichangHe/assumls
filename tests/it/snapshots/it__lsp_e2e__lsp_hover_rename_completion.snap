@@ -1,5 +1,5 @@
 ---
-source: tests/lsp_e2e.rs
+source: tests/it/lsp_e2e.rs
 expression: snapshot
 ---
 {

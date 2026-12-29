@@ -149,3 +149,57 @@ fn check_fails_on_tag_without_any_assum_file() -> Result<()> {
     );
     Ok(())
 }
+
+#[test]
+fn check_warns_on_mistyped_tags() -> Result<()> {
+    let output = Command::new(assert_cmd::cargo::cargo_bin!("assumls"))
+        .arg("check")
+        .arg(ws("test_data/cli_mistyped"))
+        .output()?;
+    let advice = "write the name right after the colon, only in lowercase letters, digits and `_`, starting with a letter";
+    let warning =
+        |at: &str, tag: &str| format!("main.rs:{at}: warning: mistyped tag `{tag}`: {advice}\n");
+    assert_eq!(
+        String::from_utf8(output.stdout)?,
+        [
+            warning("2:4", "@ASSUME: net"),
+            warning("3:4", "@ASSUME:Net"),
+            warning("4:6", "@ASSUME:netWork"),
+            warning("5:4", "@ASSUME:net-work"),
+        ]
+        .concat()
+    );
+    assert_eq!(output.status.code(), Some(0));
+    Ok(())
+}
+
+#[test]
+fn check_explains_wrong_paths() -> Result<()> {
+    for (path, problem) in [
+        ("test_data/cli_valid/main.rs", "is not a directory"),
+        ("test_data/nonexistent", "does not exist"),
+    ] {
+        let output = Command::new(assert_cmd::cargo::cargo_bin!("assumls"))
+            .arg("check")
+            .arg(ws(path))
+            .output()?;
+        assert_eq!(output.status.code(), Some(1));
+        assert!(String::from_utf8(output.stderr)?.contains(problem));
+    }
+    Ok(())
+}
+
+#[test]
+fn check_survives_closed_output() -> Result<()> {
+    let (reader, writer) = std::io::pipe()?;
+    drop(reader);
+    let output = std::process::Command::new(assert_cmd::cargo::cargo_bin!("assumls"))
+        .arg("check")
+        .arg(ws("test_data/cli_invalid"))
+        .stdout(writer)
+        .stderr(std::process::Stdio::piped())
+        .output()?;
+    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(String::from_utf8(output.stderr)?, "");
+    Ok(())
+}
