@@ -1,0 +1,41 @@
+name: VS Code extension
+
+# Tests the packaged extension with the real server. On a version tag, also adds it to that release.
+on:
+  push:
+    branches: ["main"]
+    paths: ["editors/vscode/**", ".github/workflows/vscode-extension.yml"]
+  pull_request:
+    paths: ["editors/vscode/**", ".github/workflows/vscode-extension.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  vscode:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install fd, rg and assumls
+        run: |
+          set -eux -o pipefail
+          sudo apt-get install -y ripgrep fd-find xvfb
+          sudo ln -sf $(which fdfind) /usr/local/bin/fd
+          cargo build
+          echo "$PWD/target/debug" >> "$GITHUB_PATH"
+      - name: Package and test
+        working-directory: editors/vscode
+        run: |
+          npm install
+          xvfb-run -a npm test
+          head -c 300 dist/THIRD_PARTY_LICENSES.txt
+      - name: Add to the release
+        if: startsWith(github.ref, 'refs/tags/')
+        run: gh release upload "$GITHUB_REF_NAME" editors/vscode/*.vsix
+        env:
+          GH_TOKEN: ${{ github.token }}

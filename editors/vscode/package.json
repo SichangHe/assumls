@@ -33,7 +33,8 @@
     }
   },
   "scripts": {
-    "build": "esbuild extension.js --bundle --platform=node --format=cjs --external:vscode --minify --outfile=dist/extension.js",
+    "build": "esbuild extension.js --bundle --platform=node --format=cjs --external:vscode --minify --outfile=dist/extension.js && npm run licenses",
+    "licenses": "npm ls --omit=dev --all --parseable | tail -n +2 | while read -r dir; do echo \"== $(basename $dir)\"; cat $dir/[Ll][Ii][Cc][Ee][Nn][Ss][Ee]*; done > dist/THIRD_PARTY_LICENSES.txt",
     "vscode:prepublish": "npm run build",
     "test": "npm run package && node test/run.js",
     "package": "vsce package --no-dependencies --skip-license"
