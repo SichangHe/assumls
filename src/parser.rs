@@ -115,7 +115,7 @@ pub fn scan_tags_content(content: &str) -> Vec<TagHit> {
     hits
 }
 
-/// Find tags in one line that are read as another name or not at all, e.g. `@ASSUME: Foo`.
+/// Find tags in one line that are read as another name or not at all.
 /// Skips what is probably prose about tags, e.g. `@ASSUME:<name>`.
 pub fn scan_mistyped_tags(line: &str) -> Vec<(usize, &str)> {
     line.match_indices("@ASSUME:")
