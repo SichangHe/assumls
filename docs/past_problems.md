@@ -59,5 +59,5 @@ repository
 releases
 - GitHub retired the macOS 13 machines -> `macos-latest`
   - Ubuntu and Windows versions are still fixed in `release-binaries.yml`, so this can recur there
-- release workflow failed without its own access token -> GitHub's built-in token
+- release workflow failed, probably for lack of its own access token (log expired) -> GitHub's built-in token
   - cost: such a release starts no other workflow, so start them by hand: release steps in [development.md](development.md)
