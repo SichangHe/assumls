@@ -1164,13 +1164,21 @@ fn tags_from_rg(
 }
 
 fn ensure_tools_available() -> Result<()> {
-    for tool in ["fd", "rg"] {
+    for (tool, install) in [
+        (
+            "fd",
+            "https://github.com/sharkdp/fd; on Debian and Ubuntu, link `fdfind` as `fd`",
+        ),
+        ("rg", "https://github.com/BurntSushi/ripgrep"),
+    ] {
         let status = Command::new(tool)
             .arg("--version")
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null())
             .status()
-            .with_context(|| format!("invoking {} --version", tool))?;
+            .with_context(|| {
+                format!("cannot run `{tool}`, which AssumLS needs: install it and put it on your PATH ({install})")
+            })?;
         if !status.success() {
             anyhow::bail!("{} is required but returned status {}", tool, status);
         }

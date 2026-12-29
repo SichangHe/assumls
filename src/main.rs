@@ -59,7 +59,10 @@ enum Command {
     Lsp,
     /// Run a one-off static check.
     Check {
-        #[arg(value_name = "PATH", help = "Workspace root to check")]
+        #[arg(
+            value_name = "PATH",
+            help = "Directory to check, with all files below it; by default the current one"
+        )]
         path: Option<PathBuf>,
     },
     /// Print where an assumption is defined and its explanation.
@@ -116,13 +119,12 @@ async fn main() {
             let root = path
                 .or(root_override)
                 .unwrap_or_else(|| std::env::current_dir().unwrap_or_else(|_| PathBuf::from(".")));
-            match run_lint(root).await {
-                Ok(code) => std::process::exit(code),
-                Err(err) => {
-                    error!(error = %err, "AssumLS check failed");
-                    std::process::exit(1);
-                }
-            }
+            let (report, code) = match run_lint(root).await {
+                Ok((report, code)) => (Ok(report), code),
+                Err(err) => (Err(err), 1),
+            };
+            print_report(report);
+            std::process::exit(code);
         }
         Command::Definition(Lookup { name, path }) => {
             print_report(definition_report(&name, &path, root_override).await)

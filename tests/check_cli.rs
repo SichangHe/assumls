@@ -172,3 +172,34 @@ fn check_warns_on_mistyped_tags() -> Result<()> {
     assert_eq!(output.status.code(), Some(0));
     Ok(())
 }
+
+#[test]
+fn check_explains_wrong_paths() -> Result<()> {
+    for (path, problem) in [
+        ("test_data/cli_valid/main.rs", "is not a directory"),
+        ("test_data/nonexistent", "does not exist"),
+    ] {
+        let output = Command::new(assert_cmd::cargo::cargo_bin!("assumls"))
+            .arg("check")
+            .arg(ws(path))
+            .output()?;
+        assert_eq!(output.status.code(), Some(1));
+        assert!(String::from_utf8(output.stderr)?.contains(problem));
+    }
+    Ok(())
+}
+
+#[test]
+fn check_survives_closed_output() -> Result<()> {
+    let (reader, writer) = std::io::pipe()?;
+    drop(reader);
+    let output = std::process::Command::new(assert_cmd::cargo::cargo_bin!("assumls"))
+        .arg("check")
+        .arg(ws("test_data/cli_invalid"))
+        .stdout(writer)
+        .stderr(std::process::Stdio::piped())
+        .output()?;
+    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(String::from_utf8(output.stderr)?, "");
+    Ok(())
+}

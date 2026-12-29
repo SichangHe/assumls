@@ -1,14 +1,25 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
 
-use anyhow::Result;
+use anyhow::{Result, bail};
 use tracing::info;
 
 use crate::index::build_index;
 use crate::model::{AssumptionDiagnostic, DiagSeverity};
 
-/// Run static lint against a workspace root and return exit code.
-pub async fn run_lint(root: PathBuf) -> Result<i32> {
+/// Run static lint against a workspace root; return the report and exit code.
+pub async fn run_lint(root: PathBuf) -> Result<(String, i32)> {
+    if !root.is_dir() {
+        let problem = if root.exists() {
+            "is not a directory"
+        } else {
+            "does not exist"
+        };
+        bail!(
+            "`{}` {problem}: `check` takes a directory, and checks all files below it",
+            root.display()
+        );
+    }
     let root_abs = root
         .canonicalize()
         .map(crate::index::normalize_path)
@@ -36,10 +47,11 @@ pub async fn run_lint(root: PathBuf) -> Result<i32> {
     let had_error = rendered
         .iter()
         .any(|(_, diag)| matches!(diag.severity, DiagSeverity::Error));
-    for (path, diag) in &rendered {
-        print_diag(path, diag, had_error);
-    }
-    Ok(if had_error { 1 } else { 0 })
+    let report = rendered
+        .iter()
+        .map(|(path, diag)| render_diag(path, diag, had_error))
+        .collect();
+    Ok((report, if had_error { 1 } else { 0 }))
 }
 
 fn severity_rank(severity: DiagSeverity) -> u8 {
@@ -49,16 +61,16 @@ fn severity_rank(severity: DiagSeverity) -> u8 {
     }
 }
 
-/// Print one diagnostic in compiler-style format.
-fn print_diag(path: &std::path::Path, diag: &AssumptionDiagnostic, show_hint: bool) {
+/// Render one diagnostic in compiler-style format.
+fn render_diag(path: &std::path::Path, diag: &AssumptionDiagnostic, show_hint: bool) -> String {
     let line = diag.range.start.line + 1;
     let col = diag.range.start.character + 1;
     let severity = match diag.severity {
         DiagSeverity::Error => "error",
         DiagSeverity::Warning => "warning",
     };
-    println!(
-        "{}:{}:{}: {}: {}",
+    let mut text = format!(
+        "{}:{}:{}: {}: {}\n",
         path.display(),
         line,
         col,
@@ -66,6 +78,7 @@ fn print_diag(path: &std::path::Path, diag: &AssumptionDiagnostic, show_hint: bo
         diag.message
     );
     if show_hint && let Some(hint) = &diag.hint {
-        println!("  hint: {hint}");
+        text += &format!("  hint: {hint}\n");
     }
+    text
 }

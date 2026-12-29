@@ -2,7 +2,7 @@
   "name": "assumls",
   "displayName": "AssumLS",
   "description": "Assumption Language Server for tagging and documenting assumptions in any languages",
-  "version": "0.0.5",
+  "version": "0.0.8",
   "publisher": "SichangHe",
   "license": "UPL-1.0",
   "repository": {

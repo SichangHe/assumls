@@ -7,10 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.0.8](https://github.com/SichangHe/assumls/compare/v0.0.7...v0.0.8) - 2026-12-29
+
 ### Added
 
 - state resource usage in `--help`
 - warn about mistyped tags, e.g. `@ASSUME: name` or `@ASSUME:Name`; they do not fail `check`
+
+### Fixed
+
+- say what is wrong when `check` gets a wrong path, or `fd` or `rg` is missing
+- `check` no longer crashes when its output is cut off, e.g. by `head`
 
 ### Changed
 

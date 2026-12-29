@@ -2,7 +2,7 @@
 
 <!-- authored by agents unless marked 🧑 -->
 
-Name the assumptions your code relies on, and check that every one is written down.
+Name the assumptions your code relies on, and check that every one is written down. For people and AI agents who change code that they do not know by heart.
 
 Code in one place often relies on something that another place must keep true: "this list is sorted", "positions are UTF-16". AssumLS lets you define such an assumption once, in a file named `ASSUM.md`, and tag every piece of code that relies on it. Then:
 
@@ -18,7 +18,7 @@ It works with any programming language, because tags are plain text in comments.
     ```sh
     cargo install assumls
     ```
-    Or run `cargo binstall assumls`, or download a program for Linux, macOS or Windows from [Releases](https://github.com/SichangHe/assumls/releases).
+    Or run `cargo binstall assumls`, or download the archive for Linux, macOS or Windows from [Releases](https://github.com/SichangHe/assumls/releases), unpack it, and put `assumls` in a folder on your `PATH`.
 3. Define an assumption in `ASSUM.md`, at the top of your project:
     ```markdown
     # network_available
@@ -43,7 +43,7 @@ It works with any programming language, because tags are plain text in comments.
 
 - A definition is a `# name` heading in an `ASSUM.md`; the text below it is the explanation. Names use lowercase letters, digits and `_`, and start with a letter. Use `# ` headings for nothing else in that file.
 - A tag is `@ASSUME:name`, without a space. It counts anywhere in a file, even in documentation or a string.
-- A mistyped tag, such as `@ASSUME: net`, `@ASSUME:Net` or `@ASSUME:netWork`, gets a warning (in versions after 0.0.7).
+- A mistyped tag, such as `@ASSUME: net`, `@ASSUME:Net` or `@ASSUME:netWork`, gets a warning.
 - A definition applies to all files in the directory of its `ASSUM.md` and below. Put it in the deepest directory that contains all its uses.
 - If several `ASSUM.md` files above a file define the same name, the nearest one counts.
 - Undefined tags and names defined twice in one `ASSUM.md` are errors: `check` exits with 1. Unused definitions and mistyped tags are only warnings.
@@ -52,7 +52,7 @@ It works with any programming language, because tags are plain text in comments.
 ## Commands
 
 ```sh
-assumls check [path]              # find mistakes
+assumls check [directory]         # find mistakes
 assumls definition <name> [path]  # where it is defined, and its explanation
 assumls references <name> [path]  # every tag that references it
 assumls lsp                       # the language server; your editor starts it
@@ -72,6 +72,10 @@ The language server offers hover, completion, go-to-definition, find references,
     vim.lsp.enable("assumls")
     ```
 - **Other editors**: have the editor's language client run `assumls lsp`, which communicates over standard input and output.
+
+## Uninstall
+
+Run `cargo uninstall assumls`, or delete the program if you downloaded it.
 
 ## Learn more
 

@@ -12,12 +12,10 @@
 - try the language server: `cargo run -- lsp`, over stdio
 - VS Code extension: [README](../editors/vscode/README.md), [design](../editors/vscode/design.md)
 - release
-  - bump the version in `Cargo.toml` and update `CHANGELOG.md`, push
+  - bump the version in `Cargo.toml` and `editors/vscode/package.json`, and update `CHANGELOG.md`, push
   - run the `release-plz.yml` workflow
   - then run `release-binaries.yml` with `--ref vX.Y.Z`
     - the release does not start it
 - known issues
-  - `assumls check` crashes when its output is cut off, e.g. `assumls check . | head`
-    - `definition` and `references` handle this: `print_report` in `src/main.rs`
-  - errors in the editor are not updated while typing, only after saving or closing: `incremental_refresh` in `src/index.rs`
   - the VS Code extension has no prebuilt package on the releases page
+  - errors in the editor are not updated while typing, only after saving or closing: `incremental_refresh` in `src/index.rs`

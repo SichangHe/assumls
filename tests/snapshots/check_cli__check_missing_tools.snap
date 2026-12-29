@@ -6,3 +6,4 @@ expression: body
 status: Some(1)
 stdout:
 stderr:
+error: cannot run `fd`, which AssumLS needs: install it and put it on your PATH (https://github.com/sharkdp/fd; on Debian and Ubuntu, link `fdfind` as `fd`): No such file or directory (os error 2)
