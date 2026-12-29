@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: ["main"]
+    branches: ["**"]
   pull_request:
 
 env:
@@ -14,6 +14,13 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: No test got lost
+        run: scripts/check_lost_tests.sh "$BASE"
+        env:
+          # A push to main is compared with main before it, anything else with main.
+          BASE: ${{ github.event_name == 'push' && github.ref_name == 'main' && github.event.before || 'origin/main' }}
       - name: Install fd and rg
         run: |
           set -eux -o pipefail

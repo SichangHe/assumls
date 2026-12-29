@@ -238,3 +238,25 @@ fn location_sort_key(value: &Value) -> (String, i64, i64, i64, i64) {
         .unwrap_or_default();
     (uri, start_line, start_char, end_line, end_char)
 }
+
+#[tokio::test]
+async fn older_version_does_not_replace_newer_text() -> Result<()> {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("test_data/completion_restrictions");
+    let file = root.join("test.js");
+    let mut client = LspClient::spawn(&root).await?;
+    client.did_open(&file, String::new()).await?;
+    for (version, text) in [(3, "// @ASSUME:shared_name"), (2, "")] {
+        client
+            .notify(
+                "textDocument/didChange",
+                json!({
+                    "textDocument": {"uri": Url::from_file_path(&file).unwrap(), "version": version},
+                    "contentChanges": [{"text": text}],
+                }),
+            )
+            .await?;
+    }
+    let hover = client.hover(&file, 0, 15).await?;
+    assert!(!hover["result"].is_null(), "version 2 replaced version 3");
+    Ok(())
+}

@@ -15,6 +15,8 @@
 - [tests/it/scope_inheritance_test.rs](../tests/it/scope_inheritance_test.rs), [tests/it/rename_bug_test.rs](../tests/it/rename_bug_test.rs), [tests/it/completion_restrictions_test.rs](../tests/it/completion_restrictions_test.rs): LSP behavior across nested scopes, for rename, and for completion only after the tag prefix.
 - [tests/it/unicode_offset_test.rs](../tests/it/unicode_offset_test.rs): UTF-16 positions.
 - [tests/it/rg_exit_code_test.rs](../tests/it/rg_exit_code_test.rs): workspaces without tags.
+- [tests/it/docs_test.rs](../tests/it/docs_test.rs): links in the docs.
+- [scripts/check_lost_tests.sh](../scripts/check_lost_tests.sh): fails if a branch lost tests; CI runs it.
 - [test_data/cli_valid](../test_data/cli_valid): multi-language nested workspace (Rust, JS, TS, Python) with overlapping shared_name scopes and multi-paragraph definitions; all assumption references live in comments and expect no diagnostics.
 - [test_data/cli_invalid](../test_data/cli_invalid): nested workspace with missing assumptions across scopes plus unused root definition; references are in comments to avoid syntax errors while still producing warnings/errors.
 - [test_data/cli_mistyped](../test_data/cli_mistyped): mistyped tags, which only warn, and look-alikes that must not.

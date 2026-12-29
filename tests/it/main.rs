@@ -1,6 +1,7 @@
 mod check_cli;
 mod common;
 mod completion_restrictions_test;
+mod docs_test;
 mod lookup_cli;
 mod lsp_e2e;
 mod rename_bug_test;

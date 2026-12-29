@@ -44,8 +44,8 @@ async fn test_rename_preserves_heading_prefix() -> Result<()> {
 
     let original_content = std::fs::read_to_string(&assum_path)?;
     let line = original_content.lines().next().unwrap_or_default();
-    let start = def_edit["range"]["start"]["character"].as_u64().unwrap() as usize;
-    let end = def_edit["range"]["end"]["character"].as_u64().unwrap() as usize;
+    let start = usize::try_from(def_edit["range"]["start"]["character"].as_u64().unwrap()).unwrap();
+    let end = usize::try_from(def_edit["range"]["end"]["character"].as_u64().unwrap()).unwrap();
     let mut edited_line = String::new();
     edited_line.push_str(&line[..start]);
     edited_line.push_str(def_edit["newText"].as_str().unwrap());

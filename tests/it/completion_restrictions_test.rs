@@ -4,7 +4,7 @@ use std::time::Duration;
 use crate::common::lsp_client::LspClient;
 use anyhow::Result;
 use serde_json::{Value, json};
-use tower_lsp::lsp_types::Url;
+use tower_lsp::lsp_types::{CompletionItemKind, Url};
 
 #[tokio::test]
 async fn completion_restrictions() -> Result<()> {
@@ -76,6 +76,12 @@ async fn completion_restrictions() -> Result<()> {
         "Expected assumption names after @ASSUME:, got: {:?}",
         labels_after_marker
     );
+
+    // nvim hides suggestions of kind TEXT.
+    let items = &completion_after_marker["result"];
+    let items = items.get("items").unwrap_or(items).as_array().unwrap();
+    let is_variable = |item: &Value| item["kind"] == json!(CompletionItemKind::VARIABLE);
+    assert!(items.iter().all(is_variable), "{items:?}");
 
     let completion_partial = client
         .request(
