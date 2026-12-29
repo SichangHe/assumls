@@ -26,7 +26,7 @@ Before changing an assumption, find all code relying on it:
 
 Resources: `check`, `definition` and `references` each read all files under
 the root once, except hidden and ignored ones, with `fd` and `rg` on several
-CPU cores, e.g. 0.5 s of CPU for a repository with 43 tagged files.
+CPU cores, e.g. 0.5 s of CPU for dozens of tagged files.
 `lsp` does the same at its start and whenever a file is saved or closed,
 and is idle otherwise.
 Memory: a few MB. Nothing is written to disk.";

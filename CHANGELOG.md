@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.0.9](https://github.com/SichangHe/assumls/compare/v0.0.8...v0.0.9) - 2026-12-29
+
 ### Added
 
 - prebuilt VS Code extension on the releases page, from 0.0.8
