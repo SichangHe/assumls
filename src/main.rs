@@ -6,7 +6,7 @@ use clap::{ArgAction, Args, Parser, Subcommand};
 use tracing::{error, info};
 use tracing_subscriber::{EnvFilter, fmt};
 
-/// 🧑 "kick the instructions for assume ls into its help page"
+/// Instructions for people and AI agents on managing assumptions; `--help` must show them.
 const INSTRUCTIONS: &str = "\
 Managing assumptions is of the highest importance in building a system,
 and programming languages by themselves cannot express them adequately.

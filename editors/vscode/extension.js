@@ -1,4 +1,4 @@
-// 🧑 "make vscode extension for all the other language servers I have"
+// VS Code client for the AssumLS language server.
 const { workspace } = require("vscode");
 const { LanguageClient } = require("vscode-languageclient/node");
 
