@@ -65,7 +65,7 @@ To check before each commit, use this [Git hook](docs/commit_hook.md).
 
 The language server offers hover, completion, go-to-definition, find references, rename, and errors, updated when you save.
 
-- **VS Code**: build and install the [extension](editors/vscode/README.md).
+- **VS Code**: install the [extension](editors/vscode/README.md).
 - **Neovim** 0.11 or newer: add this to your `init.lua`:
     ```lua
     vim.lsp.config("assumls", { cmd = { "assumls", "lsp" }, root_markers = { ".git" } })

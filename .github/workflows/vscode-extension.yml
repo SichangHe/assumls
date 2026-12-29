@@ -1,6 +1,6 @@
 name: VS Code extension
 
-# Tests the packaged extension with the real server. On a version tag, also adds it to that release.
+# Tests the packaged extension with the real server. Given a release tag, also adds it to that release.
 on:
   push:
     branches: ["main"]
@@ -8,6 +8,9 @@ on:
   pull_request:
     paths: ["editors/vscode/**", ".github/workflows/vscode-extension.yml"]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: Release to add the extension to, e.g. v0.0.8
 
 permissions:
   contents: write
@@ -35,7 +38,8 @@ jobs:
           xvfb-run -a npm test
           head -c 300 dist/THIRD_PARTY_LICENSES.txt
       - name: Add to the release
-        if: startsWith(github.ref, 'refs/tags/')
-        run: gh release upload "$GITHUB_REF_NAME" editors/vscode/*.vsix
+        if: inputs.tag
+        run: gh release upload "$TAG" editors/vscode/*.vsix
         env:
+          TAG: ${{ inputs.tag }}
           GH_TOKEN: ${{ github.token }}
