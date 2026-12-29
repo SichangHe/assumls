@@ -1,10 +1,9 @@
 // @ASSUME:lsp_e2e_testing
-mod common;
 
 use std::path::PathBuf;
 
 use anyhow::Result;
-use common::lsp_client::LspClient;
+use crate::common::lsp_client::LspClient;
 use serde_json::json;
 use tower_lsp::lsp_types::Url;
 

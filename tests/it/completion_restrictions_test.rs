@@ -1,10 +1,9 @@
-mod common;
 
 use std::path::PathBuf;
 use std::time::Duration;
 
 use anyhow::Result;
-use common::lsp_client::LspClient;
+use crate::common::lsp_client::LspClient;
 use serde_json::{Value, json};
 use tower_lsp::lsp_types::Url;
 

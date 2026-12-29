@@ -1,0 +1,9 @@
+mod check_cli;
+mod common;
+mod completion_restrictions_test;
+mod lookup_cli;
+mod lsp_e2e;
+mod rename_bug_test;
+mod rg_exit_code_test;
+mod scope_inheritance_test;
+mod unicode_offset_test;
